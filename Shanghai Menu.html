@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#7d2028" />
+  <title>Shanghai | Digital Menu</title>
+  <style>
+    :root {
+      --wine: #7d2028;
+      --wine-dark: #54151c;
+      --gold: #f3c85b;
+      --cream: #fffaf0;
+      --ink: #282322;
+      --muted: #766d68;
+      --line: #eee2d5;
+      --green: #24834a;
+      --shadow: 0 12px 35px rgba(64, 26, 24, .10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f7f1e9;
+    }
+    .hero {
+      background: radial-gradient(circle at 85% 15%, rgba(243,200,91,.24), transparent 30%),
+                  linear-gradient(135deg, var(--wine-dark), var(--wine));
+      color: white; padding: 34px 18px 28px; text-align: center;
+    }
+    .brand-mark { font-size: 12px; letter-spacing: .25em; text-transform: uppercase; color: var(--gold); font-weight: 800; }
+    h1 { margin: 8px 0 4px; font-family: Georgia, serif; font-size: clamp(38px, 8vw, 58px); }
+    .subtitle { margin: 0; color: #f7e8df; font-size: 14px; }
+    .hero-tag { display: inline-block; margin-top: 18px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 7px 13px; font-size: 12px; }
+    .container { width: min(1100px, 92%); margin: 22px auto 60px; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+    .search { flex: 1 1 230px; position: relative; }
+    .search input {
+      width: 100%; padding: 13px 15px 13px 42px; border: 1px solid var(--line);
+      border-radius: 14px; background: white; font-size: 15px; outline: none;
+    }
+    .search span { position: absolute; left: 14px; top: 11px; font-size: 18px; }
+    button, .chip { cursor: pointer; border: 0; font: inherit; }
+    .edit-btn { padding: 12px 16px; border-radius: 13px; background: var(--wine); color: white; font-weight: 700; }
+    .chips { display: flex; overflow-x: auto; gap: 8px; padding: 2px 0 14px; scrollbar-width: thin; }
+    .chip { flex: 0 0 auto; padding: 9px 14px; border-radius: 999px; background: white; color: var(--wine); border: 1px solid #ead8cc; font-size: 13px; font-weight: 700; }
+    .chip.active { background: var(--wine); color: white; border-color: var(--wine); }
+    .notice { background: #fff3d6; border: 1px solid #f1d99c; padding: 11px 14px; border-radius: 12px; color: #6b4d12; font-size: 12px; margin-bottom: 18px; }
+    .menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+    .category { background: white; border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); border: 1px solid #f0e5db; }
+    .category-head { padding: 15px 17px; display: flex; justify-content: space-between; align-items: center; background: #fffaf4; border-bottom: 1px solid var(--line); }
+    .category-head h2 { margin: 0; color: var(--wine); font-size: 18px; }
+    .category-head small { color: var(--muted); font-size: 11px; }
+    .item { display: flex; justify-content: space-between; gap: 12px; padding: 13px 16px; border-bottom: 1px solid #f4eee8; align-items: center; }
+    .item:last-child { border-bottom: 0; }
+    .item-name { font-weight: 650; font-size: 14px; }
+    .item-meta { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .prices { display: flex; gap: 12px; align-items: center; flex: 0 0 auto; text-align: right; }
+    .price { font-weight: 800; font-size: 14px; white-space: nowrap; }
+    .price small { display: block; font-size: 9px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+    .tag { display: inline-flex; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+    .tag.veg { background: var(--green); } .tag.nonveg { background: #c0392b; }
+    .empty { text-align: center; padding: 45px 15px; color: var(--muted); display: none; }
+    .footer { text-align: center; color: var(--muted); font-size: 12px; padding: 24px 10px; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(20,10,10,.55); z-index: 10; padding: 18px; overflow-y: auto; }
+    .modal { width: min(760px, 100%); margin: 25px auto; background: white; border-radius: 18px; padding: 20px; box-shadow: 0 20px 70px rgba(0,0,0,.25); }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .modal h2 { margin: 0; color: var(--wine); }
+    .close { background: #f5ece7; border-radius: 10px; padding: 8px 12px; }
+    .editor-help { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .editor-list { display: grid; gap: 10px; margin-top: 15px; }
+    .editor-row { display: grid; grid-template-columns: 1.6fr .7fr .7fr auto; gap: 7px; align-items: center; }
+    .editor-row input, .editor-row select { min-width: 0; width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 9px; font: inherit; font-size: 13px; }
+    .delete { background: #fae7e5; color: #a12c25; padding: 9px 10px; border-radius: 9px; }
+    .editor-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 15px; }
+    .secondary { padding: 11px 14px; border-radius: 10px; background: #f4eee8; color: var(--ink); font-weight: 700; }
+    .primary { padding: 11px 14px; border-radius: 10px; background: var(--wine); color: white; font-weight: 700; }
+    @media (max-width: 700px) {
+      .menu-grid { grid-template-columns: 1fr; }
+      .container { width: min(100% - 24px, 560px); margin-top: 15px; }
+      .hero { padding-top: 27px; }
+      .editor-row { grid-template-columns: 1fr 1fr 1fr auto; }
+      .editor-row input:first-child { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="brand-mark">Chinese • Fast Food • Biryani House</div>
+    <h1>Shanghai Chinese Fast Food Centre </h1>
+    <p class="subtitle">Freshly prepared • Full of flavour</p>
+    <span class="hero-tag">DIGITAL MENU</span>
+  </header>
+
+  <main class="container">
+    <div class="toolbar">
+      <div class="search"><span>⌕</span><input id="search" type="search" placeholder="Search dishes..." aria-label="Search dishes"></div>
+      <button class="edit-btn" id="openEditor">✎ Edit menu</button>
+    </div>
+    <nav class="chips" id="chips" aria-label="Menu categories"></nav>
+    <div class="notice">Prices are shown as Full / Half where available. A dash means the half portion or price was not listed on the printed menu. Please confirm unclear handwritten prices before publishing.</div>
+    <section class="menu-grid" id="menu"></section>
+    <div class="empty" id="empty">No dishes found. Try another search.</div>
+    <div class="footer">Thank you for visiting Shanghai ❤️</div>
+  </main>
+
+  <div class="modal-backdrop" id="editorBackdrop">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+      <div class="modal-top"><h2 id="editorTitle">Edit your menu</h2><button class="close" id="closeEditor">✕</button></div>
+      <p class="editor-help">Edit dish names and prices below. Changes are saved in this browser on this device. To make permanent changes to the website for every customer, update the menu data in this file and publish it again. Prices are in ₹.</p>
+      <div class="editor-list" id="editorList"></div>
+      <div class="editor-actions">
+        <button class="secondary" id="addItem">＋ Add dish</button>
+        <button class="secondary" id="resetMenu">Reset original menu</button>
+        <button class="primary" id="saveMenu">Save changes</button>
+      </div>
+    </section>
+  </div>
+
+<script>
+const originalMenu = [
+  { category: "Non-Veg Starters", type: "nonveg", items: [
+    ["Chicken Pakoda",220,110], ["Chicken Chilli",260,130], ["Chicken Manchurian",260,130],
+    ["Chicken Lollipop Dry",150,90], ["Chicken Lollipop (Gravy)",200,120],
+    ["Fry Omelette",40,null]
+  ]},
+  { category: "Chicken Soups", type: "nonveg", items: [
+    ["Chicken Manchow Soup",120,70], ["Chicken Hot & Sour Soup",120,70], ["Chicken Clear Soup",120,70]
+  ]},
+  { category: "Chicken Fried Rice", type: "nonveg", items: [
+    ["Chicken Fried Rice",220,110], ["Chicken Schezwan Fried Rice",240,120],
+    ["Egg Fried Rice",200,100], ["Egg Schezwan Fried Rice",220,110],
+    ["Chicken Triple Rice",300,null]
+  ]},
+  { category: "Chicken Noodles", type: "nonveg", items: [
+    ["Chicken Noodles",220,110], ["Chicken Schezwan Noodles",240,120],
+    ["Egg Noodles",200,100]
+  ]},
+  { category: "Biryani", type: "nonveg", items: [
+    ["Chicken Biryani",260,130], ["Mutton Biryani",190,null]
+  ]},
+  { category: "Veg Starters", type: "veg", items: [
+    ["Veg Manchurian",100,null], ["Paneer Chilli",150,null]
+  ]},
+  { category: "Veg Fried Rice", type: "veg", items: [
+    ["Veg Fried Rice",160,80], ["Veg Schezwan Rice",180,90]
+  ]},
+  { category: "Veg Noodles", type: "veg", items: [
+    ["Veg Noodles",160,80], ["Veg Schezwan Noodles",180,90]
+  ]},
+  { category: "Veg Soups", type: "veg", items: [
+    ["Veg Manchow Soup",100,60]
+  ]},
+  { category: "Chinese Gravy", type: "veg", items: [
+    ["Veg Manchurian Gravy",100,null]
+  ]}
+];
+
+let menuData = loadMenu();
+let activeCategory = "All";
+
+function loadMenu() {
+  try {
+    const saved = localStorage.getItem("shanghai Menu");
+    return saved ? JSON.parse(saved) : structuredClone(originalMenu);
+  } catch { return JSON.parse(JSON.stringify(originalMenu)); }
+}
+function money(value) { return value === null || value === "" || value === undefined ? "—" : "₹" + value; }
+function allCategories() { return ["All", ...menuData.map(c => c.category)]; }
+
+function renderChips() {
+  const chips = document.getElementById("chips");
+  chips.innerHTML = "";
+  allCategories().forEach(name => {
+    const btn = document.createElement("button");
+    btn.className = "chip" + (activeCategory === name ? " active" : "");
+    btn.textContent = name;
+    btn.addEventListener("click", () => { activeCategory = name; renderChips(); renderMenu(); });
+    chips.appendChild(btn);
+  });
+}
+function renderMenu() {
+  const query = document.getElementById("search").value.trim().toLowerCase();
+  const root = document.getElementById("menu");
+  root.innerHTML = "";
+  let shown = 0;
+  menuData.forEach(section => {
+    if (activeCategory !== "All" && activeCategory !== section.category) return;
+    const items = section.items.filter(item => item[0].toLowerCase().includes(query));
+    if (!items.length) return;
+    shown++;
+    const card = document.createElement("article");
+    card.className = "category";
+    const head = document.createElement("div");
+    head.className = "category-head";
+    head.innerHTML = `<h2>${escapeHtml(section.category)}</h2><small>${section.type === "veg" ? "🟢 VEG" : "🔴 NON-VEG"}</small>`;
+    card.appendChild(head);
+    items.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "item";
+      const name = document.createElement("div");
+      name.innerHTML = `<div class="item-name"><span class="tag ${section.type}"></span>${escapeHtml(item[0])}</div>`;
+      const prices = document.createElement("div");
+      prices.className = "prices";
+      prices.innerHTML = `<div class="price">${money(item[1])}<small>Full</small></div><div class="price">${money(item[2])}<small>Half</small></div>`;
+      row.append(name, prices); card.appendChild(row);
+    });
+    root.appendChild(card);
+  });
+  document.getElementById("empty").style.display = shown ? "none" : "block";
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+}
+function renderEditor() {
+  const root = document.getElementById("editorList");
+  root.innerHTML = "";
+  menuData.forEach((section, si) => {
+    const heading = document.createElement("h3");
+    heading.textContent = section.category;
+    heading.style.cssText = "margin:15px 0 0;color:#7d2028;font-size:14px";
+    root.appendChild(heading);
+    section.items.forEach((item, ii) => {
+      const row = document.createElement("div");
+      row.className = "editor-row";
+      row.innerHTML = `<input aria-label="Dish name" value="${escapeHtml(item[0])}"><input aria-label="Full price" type="number" min="0" placeholder="Full ₹" value="${item[1] ?? ""}"><input aria-label="Half price" type="number" min="0" placeholder="Half ₹" value="${item[2] ?? ""}"><button class="delete" title="Delete dish">✕</button>`;
+      const inputs = row.querySelectorAll("input");
+      inputs.forEach((input, idx) => input.addEventListener("input", () => {
+        if (idx === 0) item[0] = input.value;
+        else item[idx] = input.value === "" ? null : Number(input.value);
+      }));
+      row.querySelector("button").addEventListener("click", () => {
+        section.items.splice(ii, 1); renderEditor();
+      });
+      root.appendChild(row);
+    });
+  });
+}
+document.getElementById("search").addEventListener("input", renderMenu);
+document.getElementById("openEditor").addEventListener("click", () => {
+  renderEditor(); document.getElementById("editorBackdrop").style.display = "block";
+});
+document.getElementById("closeEditor").addEventListener("click", () => document.getElementById("editorBackdrop").style.display = "none");
+document.getElementById("editorBackdrop").addEventListener("click", e => {
+  if (e.target.id === "editorBackdrop") e.currentTarget.style.display = "none";
+});
+document.getElementById("addItem").addEventListener("click", () => {
+  if (!menuData.length) menuData.push({category:"New Category",type:"veg",items:[]});
+  menuData[0].items.push(["New dish",0,null]); renderEditor();
+});
+document.getElementById("saveMenu").addEventListener("click", () => {
+  localStorage.setItem("shanghai Menu", JSON.stringify(menuData));
+  renderChips(); renderMenu(); document.getElementById("editorBackdrop").style.display = "none";
+  alert("Menu changes saved on this device.");
+});
+document.getElementById("resetMenu").addEventListener("click", () => {
+  if (confirm("Reset all menu edits and restore the original menu?")) {
+    localStorage.removeItem("shanghai Menu"); menuData = JSON.parse(JSON.stringify(originalMenu));
+    renderEditor(); renderChips(); renderMenu();
+  }
+});
+renderChips(); renderMenu();
+</script>
+</body>
+</html>
