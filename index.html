@@ -95,7 +95,7 @@
   <main class="container">
     <div class="toolbar">
       <div class="search"><span>⌕</span><input id="search" type="search" placeholder="Search dishes..." aria-label="Search dishes"></div>
-      <button class="edit-btn" id="openEditor">✎ Edit menu</button>
+      <button class="edit-btn" id="openEditor" style="display:none">✎ Edit menu</button>
     </div>
     <nav class="chips" id="chips" aria-label="Menu categories"></nav>
     <div class="notice">Prices are shown as Full / Half where available. A dash means the half portion or price was not listed on the printed menu. Please confirm unclear handwritten prices before publishing.</div>
@@ -151,9 +151,7 @@ const originalMenu = [
   { category: "Veg Soups", type: "veg", items: [
     ["Veg Manchow Soup",100,60]
   ]},
-  { category: "Chinese Gravy", type: "veg", items: [
-    ["Veg Manchurian Gravy",100,null]
-  ]}
+  
 ];
 
 let menuData = loadMenu();
