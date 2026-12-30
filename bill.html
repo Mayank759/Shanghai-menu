@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shanghai Billing</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f7f1e9;color:#282322}
+header{background:#7d2028;color:#fff;padding:14px;text-align:center;font-weight:800;font-size:20px}
+main{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;max-width:1100px;margin:auto;padding:12px}
+.box{background:#fff;border-radius:14px;padding:12px;align-self:start}
+input{padding:9px;border:1px solid #ddd;border-radius:8px;font:inherit;width:100%}
+button{font:inherit;border:0;border-radius:8px;padding:8px 11px;background:#7d2028;color:#fff;cursor:pointer}
+button.light{background:#f1e6df;color:#282322}
+h3{color:#7d2028;margin:14px 0 4px;font-size:15px}
+.dish{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #f1e9e2}
+.dish span{flex:1;font-size:14px}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+#tabs small{display:block;font-size:11px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+label{font-size:12px;color:#766d68}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:4px 2px;text-align:right;vertical-align:top}
+td:first-child,th:first-child{text-align:left}
+th{border-bottom:1px dashed #000}
+.q button{padding:0 7px}
+#receipt h2,#receipt p{text-align:center;margin:3px 0}
+.sum{display:flex;justify-content:space-between;font-size:13px;padding:2px 0}
+.total{font-size:18px;font-weight:800;border-top:1px dashed #000;margin-top:5px;padding-top:5px}
+@media(max-width:700px){main{grid-template-columns:1fr}}
+@media print{
+ @page{margin:4mm}
+ body{background:#fff}
+ header,.noprint{display:none!important}
+ main{display:block;padding:0}
+ .box{padding:0;max-width:72mm;margin:auto}
+}
+</style>
+</head>
+<body>
+<header>Shanghai Billing</header>
+<main>
+<section class="box noprint">
+<input id="search" type="search" placeholder="Search dishes...">
+<div id="dishes"></div>
+</section>
+<section class="box">
+<div id="tabs" class="noprint"></div>
+<div class="fields noprint">
+<label>Discount (₹)<input id="disc" type="number" min="0" value="0"></label>
+<label>GST % (0 if not registered)<input id="gst" type="number" min="0" value="0"></label>
+</div>
+<div id="receipt"></div>
+<label class="noprint">Customer WhatsApp number<input id="phone" type="tel" placeholder="10-digit mobile number"></label>
+<div class="actions noprint">
+<button id="print">Print bill</button>
+<button id="wa" style="background:#128c4a"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="vertical-align:-2px" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z"/></svg> Send on WhatsApp</button>
+<button class="light" id="new">Clear table</button>
+</div>
+</section>
+</main>
+<script>
+let menu = [
+  { category: "Non-Veg Starters", type: "nonveg", items: [
+    ["Chicken Pakoda",220,110], ["Chicken Chilli",260,130], ["Chicken Manchurian",260,130],
+    ["Chicken Lollipop Dry",150,90], ["Chicken Lollipop (Gravy)",200,120],
+    ["Fry Omelette",40,null]
+  ]},
+  { category: "Chicken Soups", type: "nonveg", items: [
+    ["Chicken Manchow Soup",120,70], ["Chicken Hot & Sour Soup",120,70], ["Chicken Clear Soup",120,70]
+  ]},
+  { category: "Chicken Fried Rice", type: "nonveg", items: [
+    ["Chicken Fried Rice",220,110], ["Chicken Schezwan Fried Rice",240,120],
+    ["Egg Fried Rice",200,100], ["Egg Schezwan Fried Rice",220,110],
+    ["Chicken Triple Rice",300,null]
+  ]},
+  { category: "Chicken Noodles", type: "nonveg", items: [
+    ["Chicken Noodles",220,110], ["Chicken Schezwan Noodles",240,120],
+    ["Egg Noodles",200,100]
+  ]},
+  { category: "Biryani", type: "nonveg", items: [
+    ["Chicken Biryani",260,130]
+  ]},
+  { category: "Veg Starters", type: "veg", items: [
+    ["Veg Manchurian",100,null]
+  ]},
+  { category: "Veg Fried Rice", type: "veg", items: [
+    ["Veg Fried Rice",160,80], ["Veg Schezwan Rice",180,90]
+  ]},
+  { category: "Veg Noodles", type: "veg", items: [
+    ["Veg Noodles",160,80], ["Veg Schezwan Noodles",180,90]
+  ]},
+  { category: "Veg Soups", type: "veg", items: [
+    ["Veg Manchow Soup",100,60]
+  ]}
+];
+const $=id=>document.getElementById(id);
+const get=k=>{try{return localStorage.getItem(k)}catch{return null}};
+const put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let billNo=Number(get("billNo4"))||Number(get("billNo"))||1, active=0;
+const blank=()=>({cart:[],disc:0,no:null});
+let tables;
+try{tables=JSON.parse(get("tables"))}catch{}
+if(!Array.isArray(tables)||tables.length!==4)tables=[blank(),blank(),blank(),blank()];
+let cart=tables[0].cart;
+$("disc").value=tables[0].disc;
+const sum=c=>c.reduce((s,x)=>s+x.price*x.qty,0);
+function save(){put("tables",JSON.stringify(tables))}
+function renderTabs(){
+  $("tabs").innerHTML="";
+  tables.forEach((t,i)=>{
+    const b=document.createElement("button");
+    if(i!==active)b.className="light";
+    b.innerHTML=`Table ${i+1}<small>${t.cart.length?"₹"+sum(t.cart):"Free"}</small>`;
+    b.onclick=()=>{active=i;cart=tables[i].cart;$("disc").value=tables[i].disc;$("phone").value="";renderBill()};
+    $("tabs").appendChild(b);
+  });
+}
+$("gst").value=get("gst")||0;
+
+function renderDishes(){
+  const q=$("search").value.trim().toLowerCase(), root=$("dishes");
+  root.innerHTML="";
+  menu.forEach(sec=>{
+    const items=sec.items.filter(i=>i&&i[0].toLowerCase().includes(q));
+    if(!items.length)return;
+    root.insertAdjacentHTML("beforeend",`<h3>${esc(sec.category)}</h3>`);
+    items.forEach(([name,full,half])=>{
+      const row=document.createElement("div");row.className="dish";
+      row.innerHTML=`<span>${esc(name)}</span>`;
+      [["Full",full,name],["Half",half,name+" (Half)"]].forEach(([size,price,label])=>{
+        if(price==null)return;
+        const b=document.createElement("button");
+        if(size==="Half")b.className="light";
+        b.textContent=`${size} ₹${price}`;
+        b.onclick=()=>{
+          const x=cart.find(c=>c.name===label);
+          x?x.qty++:cart.push({name:label,price:Number(price),qty:1});
+          renderBill();
+        };
+        row.appendChild(b);
+      });
+      root.appendChild(row);
+    });
+  });
+}
+function renderBill(){
+  tables[active].disc=$("disc").value;save();renderTabs();
+  const sub=cart.reduce((s,c)=>s+c.price*c.qty,0);
+  const disc=Math.min(Math.max(Number($("disc").value)||0,0),sub);
+  const rate=Math.max(Number($("gst").value)||0,0);
+  const tax=(sub-disc)*rate/100, total=Math.round(sub-disc+tax);
+  const line=(a,b,c="")=>`<div class="sum ${c}"><span>${a}</span><span>${b}</span></div>`;
+  $("receipt").innerHTML=`<h2>Shanghai</h2><p>Chinese Fast Food Centre</p>
+  <p><small>Table ${active+1}${tables[active].no?" · Bill No. "+tables[active].no:""} · ${new Date().toLocaleString("en-IN")}</small></p>
+  <table><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amt</th></tr>${cart.map((c,i)=>`<tr><td>${esc(c.name)}</td>
+  <td class="q"><button class="light noprint" data-i="${i}" data-d="-1">−</button> ${c.qty} <button class="light noprint" data-i="${i}" data-d="1">+</button></td>
+  <td>${c.price}</td><td>${c.price*c.qty}</td></tr>`).join("")}</table>
+  ${line("Subtotal","₹"+sub.toFixed(2))}
+  ${disc?line("Discount","−₹"+disc.toFixed(2)):""}
+  ${rate?line(`GST ${rate}%`,"₹"+tax.toFixed(2)):""}
+  ${total!==sub-disc+tax?line("Round off","₹"+(total-(sub-disc+tax)).toFixed(2)):""}
+  ${line("TOTAL","₹"+total,"total")}
+  <p>Thank you, visit again!</p>`;
+}
+$("receipt").onclick=e=>{
+  const {i,d}=e.target.dataset; if(d===undefined)return;
+  cart[i].qty+=Number(d); if(!cart[i].qty)cart.splice(i,1); renderBill();
+};
+$("search").oninput=renderDishes;
+$("disc").oninput=renderBill;
+$("gst").oninput=()=>{put("gst",$("gst").value);renderBill()};
+$("print").onclick=()=>{
+  if(!cart.length)return alert("Add a dish first.");
+  if(!tables[active].no){tables[active].no=billNo++;put("billNo4",billNo)}
+  renderBill();window.print();
+};
+$("wa").onclick=()=>{
+  if(!cart.length)return alert("Add a dish first.");
+  let n=$("phone").value.replace(/\D/g,"").replace(/^0/,"");
+  if(n.length===10)n="91"+n;
+  if(n.length!==12||!n.startsWith("91"))return alert("Enter the customer's 10-digit mobile number.");
+  const t=tables[active];
+  if(!t.no){t.no=billNo++;put("billNo4",billNo)}
+  renderBill();
+  const sub=sum(cart),disc=Math.min(Math.max(Number(t.disc)||0,0),sub),rate=Math.max(Number($("gst").value)||0,0);
+  const exact=(sub-disc)*(1+rate/100),total=Math.round(exact);
+  const text=["*Shanghai Chinese Fast Food Centre*",`Bill No. ${t.no} | Table ${active+1}`,new Date().toLocaleString("en-IN"),"",
+    ...cart.map(c=>`${c.name}: ${c.qty} x ₹${c.price} = ₹${c.qty*c.price}`),"",
+    `Subtotal: ₹${sub.toFixed(2)}`,
+    ...(disc?[`Discount: -₹${disc.toFixed(2)}`]:[]),
+    ...(rate?[`GST ${rate}%: ₹${((sub-disc)*rate/100).toFixed(2)}`]:[]),
+    ...(total!==exact?[`Round off: ₹${(total-exact).toFixed(2)}`]:[]),
+    `*TOTAL: ₹${total}*`,"","Thank you, visit again!"].join("\n");
+  location.href=`https://wa.me/${n}?text=${encodeURIComponent(text)}`;
+};
+$("new").onclick=()=>{
+  if(cart.length&&!confirm(`Clear Table ${active+1}? Its bill will be removed.`))return;
+  tables[active]=blank();$("phone").value="";cart=tables[active].cart;$("disc").value=0;renderBill();
+};
+renderDishes();renderBill();
+// Use the latest prices from the menu page when both are online together
+fetch("index.html",{cache:"no-store"}).then(r=>r.text()).then(t=>{
+  const m=t.match(/const originalMenu = (\[[\s\S]*?\n\]);/);
+  if(m){menu=Function("return "+m[1])();renderDishes()}
+}).catch(()=>{});
+</script>
+</body>
+</html>
